@@ -1,0 +1,79 @@
+% CVPR 2026 author kit format, adapted for a course milestone.
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[pagenumbers]{cvpr}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{balance}
+\usepackage[hidelinks]{hyperref}
+\def\confName{Course Project}
+\def\confYear{2026}
+
+\title{Fire and Flame Detection in Images and Videos\\\large Project Milestone Report}
+\author{Awny Atya (700044389) \quad Fares Hamad (700045679)\\
+Robera Abera (700044582) \quad Kaleab Nega (700044591)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We identify images containing visible fire and localize flame regions in images or video frames. This milestone establishes a reproducible pipeline for the public D-Fire dataset: label validation, fixed splits, a ResNet18 classifier, a YOLO11n detector, and held-out test evaluation. We prepared 21,527 images and trained both baselines on Kaggle. On 4,306 test images, ResNet18 achieved 96.7\% fire recall and 89.8\% precision; YOLO11n achieved 0.633 mAP at IoU 0.5.
+\end{abstract}
+
+\section{Introduction}
+Visual fire detection could help monitor scenes where a human observer cannot continuously watch a camera feed \cite{venancio}. The main challenge is to recognize real flames while avoiding alarms from sunsets, artificial lights, reflections, and smoke without visible fire. Our proposal uses transfer learning in two stages. An image classifier first estimates whether a frame contains fire. A detector then returns bounding boxes around visible flames. The image classifier offers a simple baseline; localization gives more useful evidence for inspection. Video is treated as a sequence of frames at this stage, without a temporal model.
+
+\section{Problem Statement and Dataset}
+The classification target is binary: \emph{fire} if an image has at least one annotated fire box, and \emph{no fire} otherwise. For detection, the target is every annotated fire region; smoke boxes are removed from the training labels, so smoke-only images become negative examples. This definition makes the two tasks consistent and leaves smoke detection as a later extension.
+
+We use D-Fire, a public image dataset with YOLO-format bounding boxes \cite{dfire}. Its maintainers report 21,527 images: 1,164 fire-only, 5,867 smoke-only, 4,658 fire-and-smoke, and 9,838 neither. Our local preparation confirms these category counts, giving 5,822 fire-positive and 15,705 fire-negative images under our binary definition. The source reports 14,692 fire boxes. The downloaded archive contains 15,499 training, 1,722 validation, and 4,306 test images.
+
+We preserved the downloaded package's train, validation, and test splits. The test set was not used for checkpoint or threshold selection. For other D-Fire distributions, the pipeline can derive a seeded validation set from training data or create a stratified 70/15/15 split from a flat archive. Related frames may still cross subsets, so generalization beyond this split needs further audit.
+
+For classification, we report accuracy, precision, recall, F1, ROC-AUC, and a confusion matrix. We prioritize fire recall while tracking false alarms through precision and the false-positive count. For detection, we report precision, recall, mAP at IoU 0.5, and mAP averaged over IoU 0.5:0.95. Inference speed and representative errors still need inspection.
+
+\section{Technical Approach}
+\textbf{Data preparation.} A command-line preprocessing step reads each image and its YOLO labels, checks class IDs and normalized box coordinates, and writes a manifest for classification. It converts fire boxes to a single detection class and writes empty annotation files for no-fire images. Source images are linked rather than duplicated. The downloaded labels use 0=smoke and 1=fire. We preserve the originals and log every repair to a separate CSV: out-of-bounds boxes are clipped to the image, and zero-area boxes are discarded.
+
+\textbf{Image classification.} We fine-tuned ImageNet-pretrained ResNet18 \cite{resnet} with a one-logit fire head for 10 epochs at batch size 32. Input images were resized to 224$\times$224 pixels. Training used horizontal flips and modest brightness/contrast changes; validation and test preprocessing was deterministic. A class-weighted binary cross-entropy loss addressed the fire/no-fire imbalance. We saved the checkpoint with the best validation F2 and selected its decision threshold on validation data only; F2 emphasizes recall more strongly than precision.
+
+\textbf{Flame localization.} We fine-tuned pretrained YOLO11n for 30 epochs at 640$\times$640 pixels with a global batch of 16 on two Tesla T4 GPUs. Its built-in validation selected the best checkpoint. We evaluated that checkpoint on the held-out test split. The detector can save annotated image or video predictions; qualitative review, Grad-CAM, and systematic video timing remain planned extensions.
+
+\section{Intermediate Results}
+\balance
+The local archive's SHA-256 matched the public mirror's published checksum \cite{mirror}. Preparation counted 21,527 images with matching label files across the three supplied splits. It clipped 379 out-of-bounds boxes and discarded 18 zero-area boxes from generated labels; all changes are recorded, and source labels remain intact. Four synthetic-data preparation tests pass. The Kaggle run completed both baselines on two Tesla T4 GPUs with seed 42. YOLO training took 1.28 hours. Table~\ref{tab:results} reports the separate held-out test results.
+
+\begin{center}
+\centering
+\captionof{table}{Held-out test results on the supplied D-Fire split.}
+\label{tab:results}
+\small
+\begin{tabular}{@{}llr@{}}
+\toprule
+Model & Metric & Value \\
+\midrule
+ResNet18 & Accuracy & 0.963 \\
+ResNet18 & Precision / recall & 0.898 / 0.967 \\
+ResNet18 & F1 / ROC-AUC & 0.931 / 0.988 \\
+YOLO11n & Precision / recall & 0.658 / 0.564 \\
+YOLO11n & mAP@0.5 / mAP@0.5:0.95 & 0.633 / 0.326 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+For ResNet18, the best validation F2 was 0.9715 at epoch 9, with a selected threshold of 0.19. On 4,306 test images it produced 3,069 true negatives, 122 false positives, 37 false negatives, and 1,078 true positives. The detector's test set contained 2,878 fire boxes. Its test mAP@0.5:0.95 of 0.326 leaves room to improve box localization. These are baseline results on the supplied split; we have not yet inspected predicted boxes or audited related frames across subsets.
+
+\section{Planned Experiments and Limitations}
+Both baselines used fixed seed 42 and default input sizes (224$\times$224 for ResNet18, 640$\times$640 for YOLO). Next we will inspect false alarms and missed fires, measure frame inference time, and audit near-duplicate scenes across splits. Any further model tuning will use validation data; the test results above will not guide checkpoint or threshold selection.
+
+The D-Fire class distribution makes accuracy alone misleading: a system predicting \emph{no fire} for every image would obtain about 73\% accuracy from the published category counts while detecting no fires. Our classifier missed 37 of 1,115 fire-positive test images but generated 122 false alarms among 3,191 negatives. We will examine whether those errors cluster in smoke-only, bright-light, or reflection scenes. If a condition has few examples, we will label that analysis qualitative rather than claim a reliable subgroup estimate.
+
+Still-image annotations do not measure latency for detecting a new fire in a continuous stream. Related frames and repeated web images can make benchmark results overoptimistic. A classroom benchmark also does not establish operational reliability for an emergency system. The reported metrics apply to this D-Fire split and the Kaggle T4 run, not to deployment in new camera scenes.
+
+\begin{thebibliography}{3}
+\small
+\bibitem{dfire} GAIA, ``D-Fire: An image dataset for fire and smoke detection,'' \url{https://github.com/gaia-solutions-on-demand/DFireDataset}. Dataset page and links; accessed Nov. 2026.
+\bibitem{resnet} K. He et al., ``Deep residual learning for image recognition,'' CVPR, 2016.
+\bibitem{venancio} P. V. A. B. de Ven\^{a}ncio et al., ``An automatic fire detection system based on deep convolutional neural networks for low-power, resource-constrained devices,'' \emph{Neural Computing and Applications}, 2022.
+\bibitem{mirror} Stevebirth, ``Fire-ULM dfire: frozen YOLO research split,'' \url{https://huggingface.co/datasets/Stevebirth/fire-ulm-dfire}. Accessed Nov. 2026.
+\end{thebibliography}
+\end{document}

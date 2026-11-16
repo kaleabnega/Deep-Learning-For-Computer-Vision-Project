@@ -1,0 +1,37 @@
+{
+  "provenance": "Successful Kaggle notebook output pasted by the project team; model files remain in Kaggle outputs until downloaded",
+  "dataset": "D-Fire frozen YOLO research split",
+  "split_sizes": {"train": 15499, "val": 1722, "test": 4306},
+  "hardware": ["Tesla T4", "Tesla T4"],
+  "seed": 42,
+  "classifier": {
+    "model": "ImageNet-pretrained ResNet18",
+    "epochs": 10,
+    "batch_size": 32,
+    "validation_selected_threshold": 0.19,
+    "test": {
+      "accuracy": 0.9630747793776127,
+      "precision": 0.8983333333333333,
+      "recall": 0.9668161434977578,
+      "f1": 0.931317494600432,
+      "roc_auc": 0.9881225644434389,
+      "confusion_matrix": [[3069, 122], [37, 1078]],
+      "n_images": 4306
+    }
+  },
+  "detector": {
+    "model": "YOLO11n",
+    "epochs": 30,
+    "image_size": 640,
+    "global_batch_size": 16,
+    "device": "0,1",
+    "training_hours_reported": 1.280,
+    "test_fire_boxes_reported": 2878,
+    "test": {
+      "precision": 0.658250253595157,
+      "recall": 0.5639332870048644,
+      "map50": 0.6332618241093568,
+      "map50_95": 0.3257689198535873
+    }
+  }
+}
