@@ -7,6 +7,13 @@ are gitignored and are not bundled with the source. The first Kaggle baseline ru
 has completed; its metrics are recorded in `report/kaggle_baseline_results.json`.
 The trained checkpoints remain in Kaggle outputs until downloaded.
 
+The remaining proposal experiments are orchestrated by
+`kaggle/final_project_completion.ipynb`. That notebook compares the original
+ResNet18 fine-tuning setup with a frozen backbone and stronger augmentation,
+fully fine-tunes YOLO11s at 768 pixels, selects thresholds on validation, and
+creates the final plots, Grad-CAM, qualitative detections, video demonstration,
+and inference-speed result in one saved Kaggle run.
+
 The updated two-page milestone draft is `output/pdf/milestone.pdf`; its editable
 CVPR 2026 source is `report/milestone.tex`. Add the group number to the PDF
 filename before submission.
@@ -47,7 +54,7 @@ resulting split counts are 15,499 train, 1,722 validation, and 4,306 test.
 For Kaggle T4 x2, use the ready-to-import notebook and upload instructions in
 [`kaggle/README.md`](kaggle/README.md). Its code bundle is
 `kaggle/fire_project_code.zip`; the dataset ZIP is
-`data/downloads/dfire_yolo_20261016.zip`. No Kaggle job has been submitted yet.
+`data/downloads/dfire_yolo_20261016.zip`.
 
 Use Python 3.10+ and a CUDA GPU if available. Install PyTorch appropriate for
 your hardware, then install the remaining dependencies:
@@ -78,8 +85,9 @@ Train and tune on train/validation only. Run each `eval-*` command after selecti
 the final checkpoint and threshold. The classifier selects an F2-optimal threshold
 on validation, emphasizing recall, and reports accuracy, precision, recall, F1,
 ROC-AUC and a confusion matrix on the held-out test set. YOLO reports precision,
-recall, mAP@0.5 and mAP@0.5:0.95. Inference speed and Grad-CAM remain future
-extensions; they are not part of the current implementation.
+recall, mAP@0.5 and mAP@0.5:0.95. The completion notebook produces inference
+speed, Grad-CAM, error examples, and a video demonstration from the selected
+models.
 
 ## Source and limits
 

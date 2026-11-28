@@ -27,6 +27,9 @@ def main() -> None:
     cls.add_argument("--learning-rate", type=float, default=1e-4)
     cls.add_argument("--seed", type=int, default=42)
     cls.add_argument("--device")
+    cls.add_argument("--image-size", type=int, default=224)
+    cls.add_argument("--augmentation", choices=("none", "basic", "strong"), default="basic")
+    cls.add_argument("--freeze-backbone", action="store_true")
 
     cls_eval = commands.add_parser("eval-classifier", help="evaluate saved model once on test")
     cls_eval.add_argument("--manifest", type=Path, required=True)
@@ -67,7 +70,8 @@ def main() -> None:
     elif args.command == "train-classifier":
         from .classifier import train as run
         result = run(args.manifest, args.output, args.epochs, args.batch_size,
-                     args.learning_rate, args.seed, args.device)
+                     args.learning_rate, args.seed, args.device, args.image_size,
+                     args.augmentation, args.freeze_backbone)
     elif args.command == "eval-classifier":
         from .classifier import evaluate as run
         result = run(args.manifest, args.checkpoint, args.output, args.batch_size, args.device)
