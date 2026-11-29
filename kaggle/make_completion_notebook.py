@@ -88,7 +88,7 @@ RUN_VIDEO_DEMO = True
 CLASSIFIER_EPOCHS = 10
 CLASSIFIER_BATCH = 32
 DETECTOR_MODEL = 'yolo11s.pt'
-DETECTOR_EPOCHS = 60
+DETECTOR_EPOCHS = 25
 DETECTOR_IMAGE_SIZE = 768
 DETECTOR_BATCH = 16
 DETECTOR_DEVICES = '0,1'
@@ -187,7 +187,7 @@ if RUN_CLASSIFIER_ANALYSIS:
     markdown("""## Fully fine-tune the improved fire detector
 
 The existing milestone baseline used YOLO11n at 640 pixels for 30 epochs. This experiment uses the
-pretrained YOLO11s checkpoint at 768 pixels for 60 epochs. Ultralytics validates after every epoch and
+pretrained YOLO11s checkpoint at 768 pixels for 25 epochs. Ultralytics validates after every epoch and
 saves the checkpoint with the best validation fitness. The two T4 GPUs share the global batch.
 """),
     code("""detector_root = OUTPUT / 'detector_yolo11s_768'
@@ -227,6 +227,7 @@ if RUN_DETECTOR_ANALYSIS:
     if not threshold_file.exists():
         selected_threshold = detector_threshold_sweep(
             PREPARED / 'data.yaml', detector_checkpoint, detector_analysis,
+            thresholds=(0.10, 0.25, 0.40),
             imgsz=DETECTOR_IMAGE_SIZE, device='0')
     else:
         selected_threshold = json.loads(threshold_file.read_text())

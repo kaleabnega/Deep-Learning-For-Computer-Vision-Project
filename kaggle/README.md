@@ -54,7 +54,7 @@ and Internet settings. In one saved run it:
 1. audits exact and perceptual-hash matches across the supplied splits;
 2. compares three ResNet18 transfer-learning settings and selects by validation F2;
 3. evaluates only the selected classifier on test and creates its plots and Grad-CAM;
-4. fully fine-tunes pretrained YOLO11s for 60 epochs at 768 pixels on both GPUs;
+4. fully fine-tunes pretrained YOLO11s for 25 epochs at 768 pixels on both GPUs;
 5. selects an operational detector confidence threshold using validation F2;
 6. computes final detector test metrics, qualitative error examples, and T4 speed; and
 7. saves an annotated video demonstration and a ZIP of the final artifacts.

@@ -189,7 +189,7 @@ def generate_gradcam(checkpoint: Path, predictions_csv: Path, output: Path,
 
 
 def detector_threshold_sweep(data_yaml: Path, checkpoint: Path, output_dir: Path,
-                             thresholds=(0.1, 0.2, 0.3, 0.4, 0.5),
+                             thresholds=(0.1, 0.25, 0.4),
                              imgsz: int = 768, device: str = "0") -> dict:
     """Select an operational detector threshold from validation F2."""
     try:
