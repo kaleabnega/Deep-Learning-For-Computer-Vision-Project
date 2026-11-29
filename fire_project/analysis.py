@@ -232,7 +232,7 @@ def detector_threshold_sweep(data_yaml: Path, checkpoint: Path, output_dir: Path
 
 def detector_examples(manifest: Path, checkpoint: Path, output_dir: Path,
                       confidence: float, imgsz: int = 768, device: str = "0",
-                      examples_per_group: int = 2) -> dict:
+                      examples_per_group: int = 2, batch_size: int = 8) -> dict:
     """Run test images once and save predicted/ground-truth composites by outcome."""
     try:
         from PIL import Image, ImageDraw
@@ -245,36 +245,44 @@ def detector_examples(manifest: Path, checkpoint: Path, output_dir: Path,
     groups = defaultdict(list)
     records = []
     model = YOLO(str(checkpoint))
-    results = model.predict(source=[row["image"] for row in rows], conf=confidence,
-                            imgsz=imgsz, device=device, stream=True, verbose=False)
-    for row, result in zip(rows, results):
-        label = int(row["fire"])
-        prediction = int(len(result.boxes) > 0)
-        group = ("true_positive" if label == prediction == 1 else
-                 "true_negative" if label == prediction == 0 else
-                 "false_positive" if label == 0 else "false_negative")
-        records.append({"image": row["image"], "category": row["category"],
-                        "label": label, "prediction": prediction,
-                        "detections": len(result.boxes), "outcome": group})
-        if len(groups[group]) >= examples_per_group:
-            continue
-        with Image.open(row["image"]) as source:
-            truth = source.convert("RGB")
-        label_path = Path(row["image"]).parent.parent / "labels" / f"{Path(row['image']).stem}.txt"
-        draw = ImageDraw.Draw(truth)
-        for line in label_path.read_text().splitlines():
-            _, x, y, width, height = map(float, line.split())
-            left, top = (x - width / 2) * truth.width, (y - height / 2) * truth.height
-            right, bottom = (x + width / 2) * truth.width, (y + height / 2) * truth.height
-            draw.rectangle((left, top, right, bottom), outline="lime", width=max(2, truth.width // 300))
-        predicted = Image.fromarray(result.plot()[..., ::-1]).convert("RGB")
-        predicted = predicted.resize(truth.size)
-        canvas = Image.new("RGB", (truth.width * 2, truth.height), "white")
-        canvas.paste(truth, (0, 0))
-        canvas.paste(predicted, (truth.width, 0))
-        path = output_dir / f"{group}_{len(groups[group]) + 1}.jpg"
-        canvas.save(path, quality=92)
-        groups[group].append(str(path))
+    # Ultralytics treats a Python list of image paths as one in-memory batch. Passing
+    # the complete test set here can therefore request tens of GiB even with
+    # stream=True. Bound each list so preprocessing and inference remain within a T4.
+    for start in range(0, len(rows), batch_size):
+        batch_rows = rows[start:start + batch_size]
+        results = model.predict(source=[row["image"] for row in batch_rows],
+                                conf=confidence, imgsz=imgsz, device=device,
+                                stream=True, verbose=False)
+        for row, result in zip(batch_rows, results):
+            label = int(row["fire"])
+            prediction = int(len(result.boxes) > 0)
+            group = ("true_positive" if label == prediction == 1 else
+                     "true_negative" if label == prediction == 0 else
+                     "false_positive" if label == 0 else "false_negative")
+            records.append({"image": row["image"], "category": row["category"],
+                            "label": label, "prediction": prediction,
+                            "detections": len(result.boxes), "outcome": group})
+            if len(groups[group]) >= examples_per_group:
+                continue
+            with Image.open(row["image"]) as source:
+                truth = source.convert("RGB")
+            label_path = (Path(row["image"]).parent.parent / "labels" /
+                          f"{Path(row['image']).stem}.txt")
+            draw = ImageDraw.Draw(truth)
+            for line in label_path.read_text().splitlines():
+                _, x, y, width, height = map(float, line.split())
+                left, top = (x - width / 2) * truth.width, (y - height / 2) * truth.height
+                right, bottom = (x + width / 2) * truth.width, (y + height / 2) * truth.height
+                draw.rectangle((left, top, right, bottom), outline="lime",
+                               width=max(2, truth.width // 300))
+            predicted = Image.fromarray(result.plot()[..., ::-1]).convert("RGB")
+            predicted = predicted.resize(truth.size)
+            canvas = Image.new("RGB", (truth.width * 2, truth.height), "white")
+            canvas.paste(truth, (0, 0))
+            canvas.paste(predicted, (truth.width, 0))
+            path = output_dir / f"{group}_{len(groups[group]) + 1}.jpg"
+            canvas.save(path, quality=92)
+            groups[group].append(str(path))
     with (output_dir / "detector_image_outcomes.csv").open("w", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=records[0].keys())
         writer.writeheader()

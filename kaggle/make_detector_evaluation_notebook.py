@@ -185,17 +185,22 @@ false negatives. The speed benchmark measures end-to-end single-image inference 
 one T4 after warm-up.
 """),
     code("""from fire_project.analysis import benchmark_detector, detector_examples
+import gc
 
 with (PREPARED / 'manifest.csv').open(newline='') as file:
     test_rows = [row for row in csv.DictReader(file) if row['split'] == 'test']
 test_images = [Path(row['image']) for row in test_rows]
 
+gc.collect()
+torch.cuda.empty_cache()
 example_summary = detector_examples(
     PREPARED / 'manifest.csv', detector_checkpoint,
     OUTPUT / 'figures' / 'detector_examples', confidence,
-    imgsz=IMAGE_SIZE, device='0')
+    imgsz=IMAGE_SIZE, device='0', batch_size=8)
 print('Detector image outcomes:', json.dumps(example_summary, indent=2))
 
+gc.collect()
+torch.cuda.empty_cache()
 speed = benchmark_detector(
     detector_checkpoint, test_images, analysis_dir / 'speed.json', confidence,
     imgsz=IMAGE_SIZE, device='0')
