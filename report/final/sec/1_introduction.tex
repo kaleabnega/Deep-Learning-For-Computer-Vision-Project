@@ -1,0 +1,18 @@
+\section{Introduction}
+\label{sec:introduction}
+
+Fire can develop faster than a person can continuously inspect a large collection of surveillance streams. A visual model can therefore provide useful decision support by flagging frames that warrant attention and indicating where flame-like evidence occurs. The task is difficult because flames vary in scale, color, illumination, and shape. Sunsets, lamps, reflections, and compression artifacts can resemble fire, while a distant ignition may occupy only a few pixels. A useful system must consequently balance missed fires against false alarms rather than optimize accuracy alone.
+
+We address two related tasks. First, binary image classification answers whether a frame contains any annotated visible fire. Second, object detection predicts a bounding box around each flame region. Classification provides a strong and inexpensive scene-level baseline; localization supplies evidence that an operator can inspect and is more suitable for annotated images or video frames. Smoke-only images are retained as negative examples for fire, while smoke localization remains outside the final task definition.
+
+Our approach uses transfer learning because the dataset is modest relative to general-purpose recognition corpora. An ImageNet-pretrained ResNet18 is fine-tuned for classification, and pretrained YOLO models are fine-tuned for one-class flame detection. The detector study begins with a compact YOLO11n baseline and then tests a combined capacity-and-resolution upgrade to YOLO11s at 768 pixels. We select operating thresholds using validation data and reserve the supplied test set for final evaluation.
+
+This project makes four contributions:
+\begin{itemize}
+    \item a reproducible preparation procedure that validates D-Fire labels, preserves the supplied splits, and aligns classification and localization targets;
+    \item a two-stage transfer-learning evaluation with classification, localization, calibration, qualitative error analysis, and throughput measurements;
+    \item an improved detector that increases test recall by 9.52 percentage points and mAP@0.5 by 7.42 points over the compact baseline; and
+    \item an analysis of practical limitations, including small-fire misses, bright-region false alarms, possible scene overlap, and the difference between still-image benchmarking and real early-warning deployment.
+\end{itemize}
+
+The supplementary ZIP contains the annotated demonstration video, additional detector curves, threshold records, and qualitative examples. It intentionally excludes source code and model checkpoints, following the submission instructions.
