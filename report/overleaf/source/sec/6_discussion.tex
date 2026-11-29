@@ -1,0 +1,15 @@
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+The experiments answer the central project question: transfer learning provides strong fire recognition and useful flame localization without collecting a new dataset. The classifier rarely misses fire-positive images, while the larger detector substantially improves recall and mAP. 
+% Its 50.91 FPS throughput also indicates that the accuracy gain does not preclude interactive inference on server-class hardware.
+
+Several limitations constrain interpretation. First, capacity, resolution, and training duration change jointly, so their individual effects require a controlled multi-seed factorial study.
+
+Second, D-Fire aggregates multiple public and surveillance sources, so neighboring frames may cross supplied partitions. Checkpoints and thresholds do not use test labels, but the improved configuration followed review of baseline test performance. Its gain therefore needs confirmation on external data or a scene-grouped split; hash- and sequence-aware grouping should precede deployment claims.
+
+Third, hundreds of boxes required clipping and a few had zero area. Repair prevents training failures but cannot correct missing or ambiguous annotations. The mAP@0.5 versus mAP@0.5:0.95 gap confirms sensitivity to boundary accuracy.
+
+Fourth, image metrics do not measure early warning under motion, weather, glare, compression, or smoke before flame. The constructed video demonstrates the software path only. Operational evaluation requires continuous unseen video, event-level false alarms per hour, detection delay, and results by camera and condition.
+
+Finally, fire monitoring is safety critical. This model should support human review rather than autonomously trigger emergency decisions. Calibration, out-of-distribution detection, redundant sensors, logging, and site-specific validation are necessary before practical use. The present results establish a research baseline, not a certified alarm system.

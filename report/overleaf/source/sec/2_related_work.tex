@@ -1,0 +1,14 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Visual fire recognition.}
+Earlier video fire systems used manually designed color, motion, and texture cues. Such features can be efficient but are brittle when illumination, camera quality, or scene content changes. Deep CNNs learn task-specific representations directly from examples. Muhammad \etal~\cite{muhammad2019efficient} proposed an efficient CNN for fire detection and localization in surveillance video, emphasizing the accuracy--efficiency trade-off. FireNet~\cite{jadon2019firenet} similarly targets lightweight fire and smoke recognition for embedded devices. De Ven\^ancio \etal~\cite{venancio2022automatic} trained deep fire detectors and studied pruning for low-power deployment, reporting substantial reductions in computation and memory. Our work shares the goal of efficient visual monitoring but focuses on a reproducible two-stage transfer-learning baseline and a held-out evaluation rather than pruning or a new architecture.
+
+\paragraph{Transfer learning for classification.}
+Residual networks introduce identity shortcuts that make deep visual models easier to optimize~\cite{he2016resnet}. ResNet18 provides a useful balance between capacity and cost for our binary classifier. We replace its ImageNet classification head with a single fire logit and fine-tune the network. MobileNetV2~\cite{sandler2018mobilenetv2} was considered as a more deployment-oriented alternative, but using ResNet18 keeps the classifier aligned with the course baseline and isolates the larger experimental change to the detector.
+
+\paragraph{One-stage object detection.}
+YOLO reframes object detection as direct prediction of box coordinates and class probabilities in one network evaluation~\cite{redmon2016yolo}. This makes the family suitable for near-real-time monitoring. We use Ultralytics YOLO11 implementations~\cite{ultralytics} and compare its nano and small variants. This comparison changes model capacity, resolution, and training duration together, so it measures a practical system upgrade rather than attributing improvement to one isolated component.
+
+\paragraph{Interpretability and evaluation.}
+Grad-CAM uses gradients entering a final convolutional layer to produce class-discriminative saliency maps without changing or retraining a CNN~\cite{selvaraju2017gradcam}. We use it to inspect which regions influence representative classifier decisions, alongside directly observable detector boxes and failure cases. For safety-related recognition, precision, recall, localization mAP, threshold behavior, saliency, and error examples provide complementary evidence; no single metric establishes operational reliability.

@@ -1,0 +1,118 @@
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Experimental protocol}
+
+All experiments use the supplied D-Fire partitions. Training and validation guide optimization, checkpoint selection, and thresholds. The test set is used for the final values in Tables~\ref{tab:classifier} and~\ref{tab:detector}. Models run in PyTorch through the Ultralytics detector interface on Kaggle. The baseline and improved detector results come from separate completed runs using the same prepared target definition and test split.
+
+\subsection{Classification results}
+
+Table~\ref{tab:classifier} shows that ResNet18 is a strong image-level baseline. It correctly classifies 4,147 of 4,306 test images. Recall reaches 96.68\%: 37 of 1,115 fire-positive images are missed. Precision is lower at 89.83\% because 122 of 3,191 negative images trigger alarms. The 98.81\% ROC-AUC shows that probability ranking is strong across thresholds, while the thresholded confusion matrix exposes the practical false-alarm count.
+
+\begin{table}[t]
+    \centering
+    \caption{ResNet18 held-out test performance at the validation-selected threshold 0.19.}
+    \label{tab:classifier}
+    \small
+    \begin{tabular}{@{}lr@{\qquad}lr@{}}
+        \toprule
+        Metric & Value & Outcome & Count \\
+        \midrule
+        Accuracy & 0.9631 & True negative & 3,069 \\
+        Precision & 0.8983 & False positive & 122 \\
+        Recall & 0.9668 & False negative & 37 \\
+        F1 & 0.9313 & True positive & 1,078 \\
+        ROC-AUC & 0.9881 & Total & 4,306 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+These results also illustrate why accuracy is insufficient. The imbalanced dataset makes a negative-only predictor appear superficially competitive, whereas it would have zero recall. The selected low threshold trades additional false positives for only 37 missed positive images, consistent with the safety-oriented objective.
+
+Figure~\ref{fig:gradcam} adds a qualitative view. The positive response overlaps the flame and glow, whereas the rejected landscape activates near a bright ridge--sky boundary but retains low fire probability. Thus, the network uses relevant flame evidence yet remains sensitive to high-contrast illumination. Grad-CAM shows coarse score sensitivity, not flame localization.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.80\linewidth]{fig/classifier_gradcam_correct_examples.png}
+    \caption{Grad-CAM on correctly classified test images. Top: inputs and fire probabilities; bottom: activation overlays.}
+    \label{fig:gradcam}
+\end{figure}
+
+\subsection{Detector convergence}
+
+Figure~\ref{fig:training} summarizes the improved run. After unstable warm-up behavior in the first few epochs, box, classification, and distribution focal losses decline. Validation mAP and recall continue to rise through the retained history, although increments become smaller. Validation mAP@0.5:0.95 peaks at 0.3983 at epoch 41, and mAP@0.5 peaks at 0.7255 at epoch 39. Epoch 42 obtains the highest recorded validation recall, 0.6944. The stored best checkpoint balances these signals through validation fitness.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.94\textwidth]{fig/detector_training_curves.png}
+    \caption{YOLO11s training losses (left) and validation metrics (right) for 42 completed epochs. Metrics improve throughout the run, with diminishing late gains rather than clear overfitting.}
+    \label{fig:training}
+\end{figure*}
+
+\subsection{Baseline comparison}
+
+The improved detector outperforms YOLO11n on every test metric (Table~\ref{tab:detector}). Recall rises by 9.52 percentage points, a 16.88\% relative gain, while precision rises by 0.98 points. mAP@0.5 improves by 7.42 points and mAP@0.5:0.95 by 5.35 points. The stricter mAP remains much lower than mAP@0.5, showing that accurate box boundaries remain difficult even when the detector usually finds the relevant region.
+
+\begin{table}[t]
+    \centering
+    \caption{Held-out fire-box detection results. ``Gain'' is the absolute percentage-point difference.}
+    \label{tab:detector}
+    \small
+    \begin{tabular}{@{}lrrr@{}}
+        \toprule
+        Metric & YOLO11n & YOLO11s & Gain \\
+        \midrule
+        Precision & 65.83 & \textbf{66.80} & +0.98 \\
+        Recall & 56.39 & \textbf{65.91} & +9.52 \\
+        mAP@0.5 & 63.33 & \textbf{70.75} & +7.42 \\
+        mAP@0.5:0.95 & 32.58 & \textbf{37.93} & +5.35 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Because model size, input resolution, and completed epochs all differ, the experiment demonstrates that the combined configuration is better but cannot identify which change caused each gain. Higher resolution plausibly helps small flames, while the larger model offers greater capacity, but confirming those explanations requires a factorial ablation.
+
+\subsection{Confidence threshold}
+
+Figure~\ref{fig:threshold} shows the validation-only operating-point study. Confidence 0.25 maximizes F2 at 0.6655, with precision 0.6876 and recall 0.6602. Threshold 0.10 gives precision 0.6900, recall 0.6575, and F2 0.6638; the small difference indicates a flat operating region. Raising confidence to 0.40 improves precision to 0.8319 but reduces recall to 0.5035 and F2 to 0.5467. We therefore retain 0.25 for warning behavior.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{fig/detector_threshold_tradeoff.png}
+    \caption{Validation precision, recall, and F2 at three confidence thresholds. The selected threshold 0.25 has the highest F2.}
+    \label{fig:threshold}
+\end{figure}
+
+The selected threshold is not used to manufacture the standard mAP numbers: test mAP integrates confidence ranking under the evaluator. Keeping threshold selection and final box metrics conceptually separate prevents an operational decision from being mistaken for a benchmark improvement.
+
+\subsection{Image-level warning behavior}
+
+At confidence 0.25, any predicted fire box constitutes a positive image warning. Across 4,306 test images this produces 1,037 true positives, 3,161 true negatives, 30 false positives, and 78 false negatives. The derived image-level accuracy is 97.49\%, precision 97.19\%, recall 93.00\%, and F1 95.05\%. These values are higher than box-level precision and recall because an image counts as correct after any successful fire detection; extra, missed, or poorly aligned boxes within a positive image are not fully penalized. We use this analysis only to describe alarm behavior.
+
+\subsection{Qualitative failure analysis}
+
+Figure~\ref{fig:failures} contrasts representative errors. In the false positive, a bright blurred region in monochrome surveillance imagery is assigned a low-confidence fire box. This supports the original concern that highlights and poor image quality can imitate flame appearance. In the false negative, a real fire occupies a small dim region at the edge of a dark scene. The green ground-truth box is visible, but the model produces no box at 0.25. Small objects, low contrast, and night exposure therefore remain important weaknesses.
+
+\begin{figure*}[t]
+    \centering
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{fig/false_positive.jpg}
+        \caption{False positive: a bright region in degraded grayscale footage is predicted as fire.}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{fig/false_negative.jpg}
+        \caption{False negative: a small ground-truth flame at the upper left is missed.}
+    \end{subfigure}
+    \caption{Ground truth appears on the left of each pair and detector output on the right. These examples expose visually meaningful failure modes rather than only aggregate scores.}
+    \label{fig:failures}
+\end{figure*}
+
+The retained true-positive and true-negative examples confirm that the model can localize clear flames and remain quiet on varied backgrounds. Additional examples and full outcome records are included in the supplementary ZIP.
+
+\subsection{Runtime and demonstration}
+
+After 20 warm-up images, 200 timed single-image calls take 3.929 seconds on one T4 GPU. This corresponds to 19.64 ms/image or 50.91 frames/s at 768 pixels. The measurement includes preprocessing, inference, and postprocessing inside the prediction call but excludes file enumeration and video decoding. It demonstrates real-time computational potential on this GPU, not end-to-end alarm latency on an embedded device.
+
+The annotated supplementary video applies the selected detector to a constructed sequence of 90 held-out images, each repeated for three frames. It verifies that the same checkpoint and threshold can annotate a video stream. Because the sequence has no natural temporal dynamics, it cannot support claims about flicker, time-to-detection, or generalization to continuous surveillance footage.
