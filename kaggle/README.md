@@ -64,3 +64,19 @@ identified as such in its provenance file. Set `VIDEO_SOURCE` in the notebook
 to a real attached video when one is available. Expensive stages check for their
 existing checkpoints before training, and the run flags can disable individual
 stages during troubleshooting.
+
+## Evaluate a saved detector checkpoint
+
+Use `kaggle/evaluate_saved_detector.ipynb` when YOLO training was interrupted but
+Kaggle preserved `train/weights/best.pt`. This notebook does not train again. In
+addition to the D-Fire and code datasets, attach a private dataset containing the
+checkpoint. If Kaggle downloaded it as `best.zip`, rename the file to `best.pt`
+before creating the checkpoint dataset; the downloaded file is already a PyTorch
+ZIP-based checkpoint and should not be extracted. Include the interrupted run's
+`results.txt` and `args.txt` so the notebook can preserve and plot its training
+record.
+
+The evaluation notebook selects a confidence threshold on validation data,
+computes final held-out test metrics, records qualitative successes and failure
+cases, benchmarks T4 inference, creates a constructed video demonstration, and
+saves everything in `/kaggle/working/fire_detector_evaluation.zip`.
