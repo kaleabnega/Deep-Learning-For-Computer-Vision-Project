@@ -14,6 +14,19 @@ def _yolo():
     return YOLO
 
 
+def _model_reference(model_name: str, output: Path) -> str:
+    """Put downloadable Ultralytics weights in a writable experiment directory."""
+    model_path = Path(model_name).expanduser()
+    if model_path.suffix.lower() != ".pt" or model_path.exists():
+        return str(model_path)
+    if model_path.is_absolute():
+        model_path.parent.mkdir(parents=True, exist_ok=True)
+        return str(model_path)
+    destination = (output / "pretrained" / model_path.name).resolve()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    return str(destination)
+
+
 def train(data_yaml: Path, output: Path, model_name: str = "yolo11n.pt",
           epochs: int = 30, imgsz: int = 640, batch: int = 16, seed: int = 42,
           device: str | None = None) -> Path:
@@ -26,7 +39,7 @@ def train(data_yaml: Path, output: Path, model_name: str = "yolo11n.pt",
                "name": "train", "exist_ok": True}
     if device:
         options["device"] = device
-    YOLO(model_name).train(**options)
+    YOLO(_model_reference(model_name, output)).train(**options)
     checkpoint = output / "train" / "weights" / "best.pt"
     if not checkpoint.exists():
         raise RuntimeError(f"Training finished without {checkpoint}")

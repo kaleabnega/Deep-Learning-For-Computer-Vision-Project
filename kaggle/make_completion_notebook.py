@@ -193,9 +193,10 @@ saves the checkpoint with the best validation fitness. The two T4 GPUs share the
     code("""detector_root = OUTPUT / 'detector_yolo11s_768'
 detector_checkpoint = detector_root / 'train' / 'weights' / 'best.pt'
 if RUN_DETECTOR_TRAINING and not detector_checkpoint.exists():
+    detector_weights = detector_root / 'pretrained' / DETECTOR_MODEL
     command = [sys.executable, '-m', 'fire_project', 'train-detector',
                '--data', str(PREPARED / 'data.yaml'), '--output', str(detector_root),
-               '--model', DETECTOR_MODEL, '--epochs', str(DETECTOR_EPOCHS),
+               '--model', str(detector_weights), '--epochs', str(DETECTOR_EPOCHS),
                '--imgsz', str(DETECTOR_IMAGE_SIZE), '--batch', str(DETECTOR_BATCH),
                '--seed', str(SEED), '--device', DETECTOR_DEVICES]
     print('Starting:', ' '.join(command), flush=True)
