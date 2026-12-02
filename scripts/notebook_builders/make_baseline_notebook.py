@@ -111,6 +111,48 @@ for path in sorted(RESULTS.rglob('*')):
     if path.is_file() and path.suffix in ('.json', '.pt', '.csv'):
         print(path.relative_to(RESULTS), f'({path.stat().st_size:,} bytes)')
 """),
+    markdown("""## Export the two baseline checkpoints
+
+This cell gives the two different `best.pt` files descriptive names and places
+them in one ZIP file. Download `baseline_checkpoints.zip` from the Kaggle
+notebook output after the saved version finishes.
+"""),
+    code("""import hashlib
+import shutil
+
+EXPORT_DIR = Path('/kaggle/working/baseline_checkpoints')
+EXPORT_DIR.mkdir(parents=True, exist_ok=True)
+
+checkpoint_sources = {
+    'resnet18_fire_classifier_best.pt': RESULTS / 'classifier' / 'best.pt',
+    'yolo11n_fire_detector_best.pt': RESULTS / 'detector' / 'train' / 'weights' / 'best.pt',
+}
+export_manifest = {
+    'classifier': {'architecture': 'ResNet18', 'epochs': CLASSIFIER_EPOCHS,
+                   'image_size': 224, 'checkpoint': 'resnet18_fire_classifier_best.pt'},
+    'detector': {'architecture': 'YOLO11n', 'epochs': DETECTOR_EPOCHS,
+                 'image_size': 640, 'checkpoint': 'yolo11n_fire_detector_best.pt'},
+}
+
+for export_name, source in checkpoint_sources.items():
+    if not source.is_file():
+        raise FileNotFoundError(f'Expected checkpoint was not produced: {source}')
+    destination = EXPORT_DIR / export_name
+    shutil.copy2(source, destination)
+    export_manifest[export_name] = {
+        'bytes': destination.stat().st_size,
+        'sha256': hashlib.sha256(destination.read_bytes()).hexdigest(),
+    }
+
+(EXPORT_DIR / 'checkpoint_manifest.json').write_text(
+    json.dumps(export_manifest, indent=2) + '\\n')
+archive = Path(shutil.make_archive('/kaggle/working/baseline_checkpoints',
+                                   'zip', root_dir=EXPORT_DIR))
+print('Download this file from the Kaggle Output tab:')
+print(archive, f'({archive.stat().st_size:,} bytes)')
+for path in sorted(EXPORT_DIR.iterdir()):
+    print(' -', path.name, f'({path.stat().st_size:,} bytes)')
+"""),
 ]
 
 

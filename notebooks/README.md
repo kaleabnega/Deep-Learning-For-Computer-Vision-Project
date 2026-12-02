@@ -8,7 +8,9 @@ artifacts are retained under `results/`, `docs/supplementary/`, and `demo/`.
 
 `01_baseline_training.ipynb` trains the fully fine-tuned ResNet18 classifier and
 the YOLO11n detector baseline. It prepares the supplied D-Fire splits in `/tmp`
-and saves checkpoints and test metrics under `/kaggle/working/fire_runs`.
+and saves checkpoints and test metrics under `/kaggle/working/fire_runs`. Its
+last cell exports `/kaggle/working/baseline_checkpoints.zip`, containing clearly
+named ResNet18 and YOLO11n checkpoint files plus a checksum manifest.
 
 ## 02 — Final experiments
 
