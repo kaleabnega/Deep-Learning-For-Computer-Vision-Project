@@ -1,6 +1,0 @@
-\section{Conclusion}
-\label{sec:conclusion}
-
-We developed and evaluated a two-stage transfer-learning pipeline for visible-fire monitoring. On the held-out D-Fire test split, ResNet18 achieved 96.31\% accuracy and 96.68\% recall for image classification. Upgrading the detector from YOLO11n at 640 pixels to YOLO11s at 768 pixels increased recall from 56.39\% to 65.91\%, mAP@0.5 from 63.33\% to 70.75\%, and mAP@0.5:0.95 from 32.58\% to 37.93\%. The improved detector ran at 50.91 FPS on a Tesla T4. Validation threshold analysis and qualitative examples showed the central trade-off: lower confidence preserves sensitivity, while bright artifacts and small dim flames remain sources of false alarms and misses.
-
-Future work should isolate model size and resolution in a multi-seed ablation, group related scenes before splitting, add smoke as a second detection class, and evaluate continuous unseen videos using event-level delay and false-alarm rates. Domain-specific augmentation, small-object training, and temporal evidence could address the observed night-scene failures. These extensions would move the project from a strong benchmark demonstration toward a more dependable monitoring system.

@@ -1,0 +1,21 @@
+{
+  "file": "fire_detector_yolo11s_best.pt",
+  "architecture": "YOLO11s",
+  "task": "single-class visible-fire object detection",
+  "initialization": "Ultralytics pretrained weights",
+  "fine_tuning": "all layers",
+  "dataset": "D-Fire supplied train split",
+  "maximum_configured_epochs": 60,
+  "completed_training_epochs": 42,
+  "image_size": 768,
+  "global_batch_size": 16,
+  "training_devices": "Tesla T4 x2",
+  "seed": 42,
+  "operating_confidence": 0.25,
+  "test_precision": 0.6680362413950134,
+  "test_recall": 0.6591382904794997,
+  "test_map50": 0.7074796316961479,
+  "test_map50_95": 0.37928944185014585,
+  "bytes": 56956325,
+  "sha256": "fff394475d7b0074c0358513e32d7b10465295a125a6b786514452d232814570"
+}

@@ -1,0 +1,11 @@
+{
+  "scope": "end-to-end Ultralytics predict call, excluding file enumeration",
+  "warmup_images": 20,
+  "timed_images": 200,
+  "total_seconds": 3.9285169419999875,
+  "milliseconds_per_image": 19.642584709999937,
+  "frames_per_second": 50.90979699280132,
+  "image_size": 768,
+  "confidence": 0.25,
+  "device": "0"
+}

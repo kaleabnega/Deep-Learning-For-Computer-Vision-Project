@@ -63,9 +63,10 @@ def evaluate(data_yaml: Path, checkpoint: Path, output: Path, imgsz: int = 640,
 
 
 def predict(checkpoint: Path, source: Path, output: Path, confidence: float = 0.25,
-            device: str | None = None) -> Path:
+            imgsz: int = 768, device: str | None = None) -> Path:
     YOLO = _yolo()
     options = {"source": str(source.resolve()), "conf": confidence, "save": True,
+               "imgsz": imgsz,
                "project": str(output.resolve()), "name": "predictions", "exist_ok": True}
     if device:
         options["device"] = device

@@ -60,6 +60,7 @@ def main() -> None:
     predict.add_argument("--source", type=Path, required=True)
     predict.add_argument("--output", type=Path, required=True)
     predict.add_argument("--confidence", type=float, default=0.25)
+    predict.add_argument("--image-size", type=int, default=768)
     predict.add_argument("--device")
 
     args = parser.parse_args()
@@ -84,7 +85,8 @@ def main() -> None:
         result = run(args.data, args.checkpoint, args.output, args.imgsz, args.device)
     else:
         from .detector import predict as run
-        result = str(run(args.checkpoint, args.source, args.output, args.confidence, args.device))
+        result = str(run(args.checkpoint, args.source, args.output, args.confidence,
+                         args.image_size, args.device))
     print(json.dumps(result, indent=2))
 
 

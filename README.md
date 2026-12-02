@@ -1,100 +1,214 @@
-# Fire and flame detection project
+# Fire and Flame Detection in Images
 
-This is a starting implementation of the two-stage plan in the proposal: a ResNet18
-image classifier and a YOLO fire detector. The D-Fire dataset has been downloaded
-locally to `data/raw/dfire_yolo` and prepared in `data/prepared`. These data files
-are gitignored and are not bundled with the source. The first Kaggle baseline run
-has completed; its metrics are recorded in `report/kaggle_baseline_results.json`.
-The trained checkpoints remain in Kaggle outputs until downloaded.
+This repository contains the complete source code and project artifacts for a
+two-stage visible-fire monitoring study on the D-Fire dataset. An
+ImageNet-pretrained ResNet18 classifies an image as fire or no fire, and a
+pretrained YOLO11 detector localizes visible flame regions. Both networks are
+fine-tuned on fire-specific targets derived from the supplied D-Fire splits.
 
-The remaining proposal experiments are orchestrated by
-`kaggle/final_project_completion.ipynb`. That notebook compares the original
-ResNet18 fine-tuning setup with a frozen backbone and stronger augmentation,
-fully fine-tunes YOLO11s at 768 pixels, selects thresholds on validation, and
-creates the final plots, Grad-CAM, qualitative detections, video demonstration,
-and inference-speed result in one saved Kaggle run.
+The final detector is included with a self-contained video demonstration. No
+third-party source code or full dataset copy is stored in this repository;
+PyTorch, Torchvision, Ultralytics, and the other dependencies are installed
+from their standard packages.
 
-The updated two-page milestone draft is `output/pdf/milestone.pdf`; its editable
-CVPR 2026 source is `report/milestone.tex`. Add the group number to the PDF
-filename before submission.
+## Results
 
-## Dataset
+All reported values use the held-out D-Fire test split of 4,306 images. Model
+selection and confidence-threshold selection use validation data only.
 
-The local archive is a [public research mirror](https://huggingface.co/datasets/Stevebirth/fire-ulm-dfire)
-of [D-Fire](https://github.com/gaia-solutions-on-demand/DFireDataset). The official
-OneDrive link was inaccessible from this environment. Its published SHA-256,
-`a128a072a0b17dc538c4c6660053fa37a5c29bbf6aef1c3b93885127adf51663`,
-matches the downloaded ZIP. The extracted files have this layout:
+| Task and model | Precision | Recall | F1 | mAP@0.5 | mAP@0.5:0.95 |
+|---|---:|---:|---:|---:|---:|
+| ResNet18 classifier | 89.83% | 96.68% | 93.13% | -- | -- |
+| YOLO11n baseline | 65.83% | 56.39% | -- | 63.33% | 32.58% |
+| YOLO11s final detector | 66.80% | 65.91% | -- | 70.75% | 37.93% |
+
+The classifier also achieved 96.31% accuracy and 98.81% ROC-AUC. The final
+YOLO11s detector ran at 50.91 frames/s on one Tesla T4 at 768-pixel input.
+Detailed machine-readable records are in [`results/`](results/).
+
+## Repository structure
 
 ```text
-data/raw/dfire_yolo/train/images/*.jpg    data/raw/dfire_yolo/train/labels/*.txt
-data/raw/dfire_yolo/val/images/*.jpg      data/raw/dfire_yolo/val/labels/*.txt
-data/raw/dfire_yolo/test/images/*.jpg     data/raw/dfire_yolo/test/labels/*.txt
+fire_project/        Core data, training, evaluation, analysis, and inference code
+notebooks/           Kaggle notebooks for baselines, final experiments, evaluation, and demo
+scripts/             Command-line experiment runners and notebook/build utilities
+demo/                Final detector, example video, expected output, and demo runner
+results/             Final metrics, threshold sweep, training history, and runtime record
+tests/               Unit tests for data preparation, analysis, and detector path handling
+docs/                Proposal, milestone, final report, presentation, and supplementary material
+requirements.txt     Runtime and experiment dependencies
 ```
 
-The flat archive layout `images` and `labels` under another source directory is also supported.
-In that case the preparation command makes a seeded, stratified 70/15/15 split.
-When a test split is supplied, it remains held out; if validation is missing,
-10% of supplied training images become validation images. D-Fire annotations
-typically use `0=smoke, 1=fire`. Verify this in the downloaded package; pass
-`--fire-class-id 0` if your package reverses the IDs. The derived detector keeps
-only fire boxes and treats smoke-only images as negatives.
+## Environment setup
 
-The preparation step validates YOLO labels, creates a classification manifest,
-single-class detector labels and `data.yaml`. It symlinks images, so keep the raw
-archive in place after preparation. Near-duplicate frames may still cross splits;
-this should be audited before making claims about generalization to new scenes.
-The local archive contained 379 out-of-bounds boxes, which were clipped, and 18
-zero-area boxes, which were discarded. Every change is listed in
-`data/prepared/label_repairs.csv`; the original labels remain untouched. The
-resulting split counts are 15,499 train, 1,722 validation, and 4,306 test.
+Python 3.10 or newer is recommended. A CUDA-capable GPU is strongly recommended
+for training, although the demonstration can run on CPU at lower speed.
 
-## Setup and run
-
-For Kaggle T4 x2, use the ready-to-import notebook and upload instructions in
-[`kaggle/README.md`](kaggle/README.md). Its code bundle is
-`kaggle/fire_project_code.zip`; the dataset ZIP is
-`data/downloads/dfire_yolo_20261016.zip`.
-
-Use Python 3.10+ and a CUDA GPU if available. Install PyTorch appropriate for
-your hardware, then install the remaining dependencies:
+For a GPU installation, install the PyTorch build appropriate for the local
+CUDA version first, following the [official PyTorch installation
+guide](https://pytorch.org/get-started/locally/). Then install the project
+dependencies:
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 ```
+
+Verify the source tree with:
 
 ```bash
-python3 -m fire_project train-classifier --manifest data/prepared/manifest.csv --output runs/classifier --epochs 10
-python3 -m fire_project eval-classifier --manifest data/prepared/manifest.csv --checkpoint runs/classifier/best.pt --output runs/classifier/test_metrics.json
-python3 -m fire_project train-detector --data data/prepared/data.yaml --output runs/detector --epochs 30
-python3 -m fire_project eval-detector --data data/prepared/data.yaml --checkpoint runs/detector/train/weights/best.pt --output runs/detector/test_metrics.json
-python3 -m fire_project predict-detector --checkpoint runs/detector/train/weights/best.pt --source path/to/video.mp4 --output runs/demo
+python -m unittest discover -s tests -v
+python -m fire_project --help
 ```
 
-Preparation is already complete. To reproduce it without overwriting the current
-derived files, use a new output directory:
+Build the complete source-code submission archive with:
 
 ```bash
-python3 -m fire_project prepare --source data/raw/dfire_yolo --output data/prepared_rebuild --repair-invalid-boxes
+python scripts/build_source_submission.py
 ```
 
-Run the data-preparation checks with `python3 -m unittest discover -s tests -v`.
+The resulting `deliverables/2 - Source Code - Fire and Flame Detection.zip`
+contains the implementation, notebooks, tests, compact result records, trained
+detector, demonstration input and expected output, and a SHA-256 manifest. The
+proposal, reports, supplementary archive, and presentation remain separate
+course deliverables under `docs/`.
 
-Train and tune on train/validation only. Run each `eval-*` command after selecting
-the final checkpoint and threshold. The classifier selects an F2-optimal threshold
-on validation, emphasizing recall, and reports accuracy, precision, recall, F1,
-ROC-AUC and a confusion matrix on the held-out test set. YOLO reports precision,
-recall, mAP@0.5 and mAP@0.5:0.95. The completion notebook produces inference
-speed, Grad-CAM, error examples, and a video demonstration from the selected
-models.
+## Run the included demonstration
 
-## Source and limits
+The repository includes the final 56.96 MB YOLO11s checkpoint, a constructed
+video made from held-out D-Fire test images, and the annotated output produced
+by the checkpoint. Run:
 
-- [D-Fire dataset and citation](https://github.com/gaia-solutions-on-demand/DFireDataset)
-- [Ultralytics training API](https://docs.ultralytics.com/modes/train/)
-- [Ultralytics validation API](https://docs.ultralytics.com/modes/val/)
+```bash
+python demo/run_demo.py
+```
 
-The official D-Fire page reports 21,527 images, including fire, smoke, both, and
-neither. These are **dataset-source counts**, not measurements from this project.
-This pipeline is for research and coursework, not a validated safety alarm.
+The command verifies the checkpoint checksum, loads it with Ultralytics, and
+saves predictions under `demo/outputs/predictions/`. A GPU can be selected
+explicitly with `--device 0`; CPU inference uses `--device cpu`.
+
+The included video alternates fire-positive and fire-negative still images. It
+demonstrates loading the trained model and frame-by-frame inference, but it is
+not natural continuous footage and is not evidence of temporal generalization.
+See [`demo/README.md`](demo/README.md) for all options.
+
+## Dataset
+
+The project uses [D-Fire](https://github.com/gaia-solutions-on-demand/DFireDataset),
+which contains 21,527 images with YOLO-format fire and smoke annotations. The
+archive used for the experiments is also available through the public
+[Fire-ULM D-Fire mirror](https://huggingface.co/datasets/Stevebirth/fire-ulm-dfire).
+The dataset is not redistributed here.
+
+The expected supplied-split layout is:
+
+```text
+dfire_yolo/
+├── train/
+│   ├── images/
+│   └── labels/
+├── val/
+│   ├── images/
+│   └── labels/
+└── test/
+    ├── images/
+    └── labels/
+```
+
+D-Fire uses class `0` for smoke and class `1` for fire in the archive used by
+this project. Data preparation validates every annotation, retains only fire
+boxes for detection, treats smoke-only images as negative fire examples, and
+preserves the supplied train/validation/test membership:
+
+```bash
+python -m fire_project prepare \
+  --source /path/to/dfire_yolo \
+  --output data/prepared \
+  --repair-invalid-boxes
+```
+
+The derived data uses symlinks to avoid duplicating the images, so the source
+archive must remain available while training or evaluating.
+
+## Training and evaluation
+
+Train and evaluate the ResNet18 classifier:
+
+```bash
+python -m fire_project train-classifier \
+  --manifest data/prepared/manifest.csv \
+  --output runs/classifier \
+  --epochs 10 --batch-size 32 --learning-rate 0.0001 \
+  --image-size 224 --augmentation basic
+
+python -m fire_project eval-classifier \
+  --manifest data/prepared/manifest.csv \
+  --checkpoint runs/classifier/best.pt \
+  --output runs/classifier/test_metrics.json
+```
+
+Train and evaluate the final detector configuration:
+
+```bash
+python -m fire_project train-detector \
+  --data data/prepared/data.yaml \
+  --output runs/detector_yolo11s_768 \
+  --model yolo11s.pt --epochs 60 --imgsz 768 --batch 16 \
+  --seed 42 --device 0,1
+
+python -m fire_project eval-detector \
+  --data data/prepared/data.yaml \
+  --checkpoint runs/detector_yolo11s_768/train/weights/best.pt \
+  --output runs/detector_yolo11s_768/test_metrics.json \
+  --imgsz 768 --device 0
+```
+
+The final detector run was configured for at most 60 epochs and stopped after
+42 completed epochs because of the project schedule. Ultralytics had already
+saved the validation-best checkpoint. The exact training configuration and
+partial history are retained in [`results/detector/`](results/detector/).
+
+## Notebooks
+
+The notebooks are ordered by purpose:
+
+1. [`01_baseline_training.ipynb`](notebooks/01_baseline_training.ipynb) trains
+   the ResNet18 and YOLO11n baselines.
+2. [`02_final_experiments.ipynb`](notebooks/02_final_experiments.ipynb) runs the
+   classifier comparisons, full YOLO11s fine-tuning, threshold analysis,
+   Grad-CAM, qualitative analysis, runtime benchmark, and video demonstration.
+3. [`03_evaluate_saved_detector.ipynb`](notebooks/03_evaluate_saved_detector.ipynb)
+   evaluates the preserved final detector without retraining it.
+4. [`04_detector_demo.ipynb`](notebooks/04_detector_demo.ipynb) loads the model
+   included in this repository and runs the demonstration video.
+
+Kaggle attachment and accelerator instructions are documented in
+[`notebooks/README.md`](notebooks/README.md).
+
+## Evaluation protocol
+
+- Checkpoints are selected using validation performance.
+- The classifier decision threshold maximizes validation F2, emphasizing fire
+  recall, and is then fixed for test evaluation.
+- The detector operating confidence is selected from validation data. Standard
+  mAP is computed by the evaluator's confidence sweep and is separate from the
+  displayed-box threshold.
+- Detection reports precision, recall, mAP@0.5, and mAP@0.5:0.95. Image-level
+  detector accuracy is supplementary because it does not measure box quality.
+- Smoke-only images are negatives for this fire-specific project.
+
+## Project documents
+
+The proposal, milestone, six-page CVPR-style final report, supplementary
+archive, and presentation are organized under [`docs/`](docs/). The final
+report source is included for reproducibility.
+
+## Scope and limitations
+
+The supplied benchmark can contain related surveillance frames across splits,
+and the final detector comparison changes capacity, resolution, and training
+duration together. The project evaluates still images and a constructed
+frame-by-frame demonstration rather than continuous unseen video. These models
+are research baselines and are not validated emergency alarm systems.
