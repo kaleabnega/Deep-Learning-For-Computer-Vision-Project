@@ -1,0 +1,13 @@
+{
+  "checkpoint": "resnet18_fire_classifier_best.pt",
+  "threshold": 0.24,
+  "image_size": 224,
+  "device": "cpu",
+  "predictions": [
+    {
+      "image": "classifier_example.jpg",
+      "fire_probability": 0.9998359680175781,
+      "prediction": "fire"
+    }
+  ]
+}

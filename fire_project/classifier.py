@@ -21,6 +21,16 @@ def _dependencies():
     return np, torch, Image, accuracy_score, confusion_matrix, f1_score, precision_score, recall_score, roc_auc_score, DataLoader, Dataset, models, transforms
 
 
+def _inference_dependencies():
+    try:
+        import torch
+        from PIL import Image
+        from torchvision import models, transforms
+    except ImportError as exc:
+        raise SystemExit("Install the runtime dependencies from requirements.txt first") from exc
+    return torch, Image, models, transforms
+
+
 def _rows(manifest: Path, split: str) -> list[dict]:
     with manifest.open(newline="") as file:
         rows = [row for row in csv.DictReader(file) if row["split"] == split]
@@ -215,3 +225,68 @@ def evaluate(manifest: Path, checkpoint: Path, output: Path, batch_size: int = 3
     _write_predictions(output.parent / "test_predictions.csv", test_rows, labels,
                        probabilities, saved["threshold"])
     return metrics
+
+
+def predict(checkpoint: Path, source: Path, output: Path,
+            device: str | None = None, batch_size: int = 32) -> dict:
+    """Classify one image or all supported images in a directory."""
+    torch, Image, models, transforms = _inference_dependencies()
+    checkpoint = checkpoint.expanduser().resolve()
+    source = source.expanduser().resolve()
+    output = output.expanduser().resolve()
+    if not checkpoint.is_file():
+        raise FileNotFoundError(f"Checkpoint not found: {checkpoint}")
+    supported = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp"}
+    if source.is_file() and source.suffix.lower() in supported:
+        image_paths = [source]
+    elif source.is_dir():
+        image_paths = sorted(path for path in source.rglob("*")
+                             if path.is_file() and path.suffix.lower() in supported)
+    else:
+        raise ValueError(f"Source must be a supported image or directory: {source}")
+    if not image_paths:
+        raise ValueError(f"No supported images found under {source}")
+    if batch_size < 1:
+        raise ValueError("batch_size must be positive")
+
+    device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    saved = torch.load(checkpoint, map_location=device, weights_only=True)
+    image_size = int(saved.get("image_size", 224))
+    threshold = float(saved["threshold"])
+    model = models.resnet18(weights=None)
+    model.fc = torch.nn.Linear(model.fc.in_features, 1)
+    model.load_state_dict(saved["model_state"])
+    model.to(device).eval()
+    transform = transforms.Compose([
+        transforms.Resize((image_size, image_size)),
+        transforms.ToTensor(),
+        transforms.Normalize(mean=[0.485, 0.456, 0.406],
+                             std=[0.229, 0.224, 0.225]),
+    ])
+
+    records = []
+    with torch.no_grad():
+        for start in range(0, len(image_paths), batch_size):
+            paths = image_paths[start:start + batch_size]
+            tensors = []
+            for path in paths:
+                with Image.open(path) as image:
+                    tensors.append(transform(image.convert("RGB")))
+            probabilities = torch.sigmoid(model(torch.stack(tensors).to(device)).flatten())
+            for path, probability in zip(paths, probabilities.cpu().tolist()):
+                records.append({
+                    "image": path.name,
+                    "fire_probability": float(probability),
+                    "prediction": "fire" if probability >= threshold else "no_fire",
+                })
+
+    result = {
+        "checkpoint": checkpoint.name,
+        "threshold": threshold,
+        "image_size": image_size,
+        "device": str(device),
+        "predictions": records,
+    }
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(result, indent=2) + "\n")
+    return result

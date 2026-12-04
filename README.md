@@ -80,7 +80,17 @@ course deliverables under `docs/`.
 
 The repository includes all three trained checkpoints. The final 56.96 MB
 YOLO11s checkpoint is accompanied by a constructed video made from held-out
-D-Fire test images and the annotated output produced by that checkpoint. Run:
+D-Fire test images and the annotated output produced by that checkpoint. The
+ResNet18 classifier has a separate held-out example image and saved prediction.
+Run the classifier demonstration with:
+
+```bash
+python demo/run_classifier_demo.py
+```
+
+It verifies and loads the included ResNet18 checkpoint, applies the saved
+validation threshold, and writes a JSON fire probability and decision. Run the
+detector demonstration with:
 
 ```bash
 python demo/run_demo.py

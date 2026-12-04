@@ -38,6 +38,15 @@ def main() -> None:
     cls_eval.add_argument("--batch-size", type=int, default=32)
     cls_eval.add_argument("--device")
 
+    cls_predict = commands.add_parser(
+        "predict-classifier", help="classify an image or directory with saved ResNet18 weights"
+    )
+    cls_predict.add_argument("--checkpoint", type=Path, required=True)
+    cls_predict.add_argument("--source", type=Path, required=True)
+    cls_predict.add_argument("--output", type=Path, required=True)
+    cls_predict.add_argument("--batch-size", type=int, default=32)
+    cls_predict.add_argument("--device")
+
     det = commands.add_parser("train-detector", help="fine-tune YOLO using train and val only")
     det.add_argument("--data", type=Path, required=True)
     det.add_argument("--output", type=Path, required=True)
@@ -76,6 +85,9 @@ def main() -> None:
     elif args.command == "eval-classifier":
         from .classifier import evaluate as run
         result = run(args.manifest, args.checkpoint, args.output, args.batch_size, args.device)
+    elif args.command == "predict-classifier":
+        from .classifier import predict as run
+        result = run(args.checkpoint, args.source, args.output, args.device, args.batch_size)
     elif args.command == "train-detector":
         from .detector import train as run
         result = str(run(args.data, args.output, args.model, args.epochs,

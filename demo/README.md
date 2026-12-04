@@ -12,15 +12,31 @@ baseline checkpoints used in the experiments.
 - `models/yolo11n_fire_detector_best.pt`: validation-best YOLO11n detector baseline.
 - `models/model_info.json` and `models/baseline_model_info.json`: training
   configuration, sizes, and SHA-256 checksums for the included checkpoints.
+- `inputs/classifier_example.jpg`: held-out fire-positive example for the
+  classifier demonstration.
+- `expected_outputs/classifier_example_prediction.json`: saved ResNet18
+  probability and decision for the example image.
 - `inputs/constructed_test_sequence.mp4`: 90 held-out D-Fire images arranged as
   a short frame sequence.
 - `expected_outputs/constructed_test_sequence.avi`: annotated output generated
   from the included checkpoint at confidence 0.25 and image size 768.
 - `run_demo.py`: command-line inference entry point.
+- `run_classifier_demo.py`: ResNet18 image-classification entry point.
 
 The video is a software demonstration constructed from test images. It is not
 natural temporal footage and should not be used to measure detection delay,
 flicker stability, or false alarms per hour.
+
+Run the ResNet18 classifier example from the repository root:
+
+```bash
+python demo/run_classifier_demo.py
+```
+
+The command verifies the classifier checkpoint, loads the validation-selected
+threshold saved inside it, and writes the fire probability and decision to
+`demo/outputs/classifier_example_prediction.json`. A different image or image
+directory can be supplied with `--source`.
 
 ## Run
 
@@ -56,8 +72,8 @@ python demo/run_demo.py \
   --output demo/outputs/yolo11n
 ```
 
-The ResNet18 checkpoint can be evaluated on the prepared D-Fire manifest using
-the project CLI:
+The ResNet18 checkpoint can also be evaluated on the full prepared D-Fire test
+manifest using the project CLI:
 
 ```bash
 python -m fire_project eval-classifier \
