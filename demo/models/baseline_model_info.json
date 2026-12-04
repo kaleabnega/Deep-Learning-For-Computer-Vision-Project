@@ -1,0 +1,34 @@
+{
+  "classifier": {
+    "file": "resnet18_fire_classifier_best.pt",
+    "architecture": "ResNet18",
+    "task": "binary visible-fire image classification",
+    "initialization": "Torchvision ImageNet pretrained weights",
+    "fine_tuning": "all layers",
+    "dataset": "D-Fire supplied train split",
+    "configured_epochs": 10,
+    "best_checkpoint_epoch": 10,
+    "image_size": 224,
+    "batch_size": 32,
+    "augmentation": "basic",
+    "seed": 42,
+    "operating_threshold": 0.24,
+    "bytes": 44780619,
+    "sha256": "3ac962723081dcb6027e52e990f133b01a31bf7c2900906fdf4e29c3feda17bc"
+  },
+  "baseline_detector": {
+    "file": "yolo11n_fire_detector_best.pt",
+    "architecture": "YOLO11n",
+    "task": "single-class visible-fire object detection",
+    "initialization": "Ultralytics pretrained weights",
+    "fine_tuning": "all layers",
+    "dataset": "D-Fire supplied train split",
+    "configured_epochs": 30,
+    "image_size": 640,
+    "global_batch_size": 16,
+    "training_devices": "Tesla T4 x2",
+    "seed": 42,
+    "bytes": 5479962,
+    "sha256": "0d92f75ffc3dea84714f5b331ffdbb037281af0f9e48ff6e50a562b73feeeebe"
+  }
+}

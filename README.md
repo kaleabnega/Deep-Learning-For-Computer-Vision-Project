@@ -6,10 +6,11 @@ ImageNet-pretrained ResNet18 classifies an image as fire or no fire, and a
 pretrained YOLO11 detector localizes visible flame regions. Both networks are
 fine-tuned on fire-specific targets derived from the supplied D-Fire splits.
 
-The final detector is included with a self-contained video demonstration. No
-third-party source code or full dataset copy is stored in this repository;
-PyTorch, Torchvision, Ultralytics, and the other dependencies are installed
-from their standard packages.
+The trained ResNet18 classifier, YOLO11n baseline, and final YOLO11s detector
+are included. The final detector also has a self-contained video demonstration.
+No third-party source code or full dataset copy is stored in this repository;
+PyTorch, Torchvision, Ultralytics, and the other dependencies are installed from
+their standard packages.
 
 ## Results
 
@@ -32,7 +33,7 @@ Detailed machine-readable records are in [`results/`](results/).
 fire_project/        Core data, training, evaluation, analysis, and inference code
 notebooks/           Kaggle notebooks for baselines, final experiments, evaluation, and demo
 scripts/             Command-line experiment runners and notebook/build utilities
-demo/                Final detector, example video, expected output, and demo runner
+demo/                Three trained models, example video, expected output, and demo runner
 results/             Final metrics, threshold sweep, training history, and runtime record
 tests/               Unit tests for data preparation, analysis, and detector path handling
 docs/                Proposal, milestone, final report, presentation, and supplementary material
@@ -70,16 +71,16 @@ python scripts/build_source_submission.py
 ```
 
 The resulting `deliverables/2 - Source Code - Fire and Flame Detection.zip`
-contains the implementation, notebooks, tests, compact result records, trained
-detector, demonstration input and expected output, and a SHA-256 manifest. The
+contains the implementation, notebooks, tests, compact result records, three
+trained models, demonstration input and expected output, and a SHA-256 manifest. The
 proposal, reports, supplementary archive, and presentation remain separate
 course deliverables under `docs/`.
 
 ## Run the included demonstration
 
-The repository includes the final 56.96 MB YOLO11s checkpoint, a constructed
-video made from held-out D-Fire test images, and the annotated output produced
-by the checkpoint. Run:
+The repository includes all three trained checkpoints. The final 56.96 MB
+YOLO11s checkpoint is accompanied by a constructed video made from held-out
+D-Fire test images and the annotated output produced by that checkpoint. Run:
 
 ```bash
 python demo/run_demo.py

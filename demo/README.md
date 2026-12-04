@@ -1,11 +1,17 @@
 # Trained-model demonstration
 
 This directory provides a complete inference demonstration for the final
-YOLO11s fire detector.
+YOLO11s fire detector and preserves the trained classifier and detector
+baseline checkpoints used in the experiments.
 
 ## Included files
 
-- `models/fire_detector_yolo11s_best.pt`: validation-best detector checkpoint.
+- `models/fire_detector_yolo11s_best.pt`: validation-best final YOLO11s detector.
+- `models/resnet18_fire_classifier_best.pt`: validation-best, fully fine-tuned
+  ResNet18 fire/no-fire classifier.
+- `models/yolo11n_fire_detector_best.pt`: validation-best YOLO11n detector baseline.
+- `models/model_info.json` and `models/baseline_model_info.json`: training
+  configuration, sizes, and SHA-256 checksums for the included checkpoints.
 - `inputs/constructed_test_sequence.mp4`: 90 held-out D-Fire images arranged as
   a short frame sequence.
 - `expected_outputs/constructed_test_sequence.avi`: annotated output generated
@@ -39,3 +45,26 @@ python demo/run_demo.py \
 The selected validation confidence is 0.25. The `--confidence` option can be
 used to inspect a different warning operating point. The included checkpoint is
 verified against its recorded SHA-256 checksum before inference.
+
+Run the YOLO11n baseline on the same demonstration input with its original
+640-pixel input size:
+
+```bash
+python demo/run_demo.py \
+  --checkpoint demo/models/yolo11n_fire_detector_best.pt \
+  --image-size 640 \
+  --output demo/outputs/yolo11n
+```
+
+The ResNet18 checkpoint can be evaluated on the prepared D-Fire manifest using
+the project CLI:
+
+```bash
+python -m fire_project eval-classifier \
+  --manifest data/prepared/manifest.csv \
+  --checkpoint demo/models/resnet18_fire_classifier_best.pt \
+  --output runs/classifier/test_metrics.json
+```
+
+Its saved validation-selected fire threshold is 0.24. The checkpoint stores the
+complete ResNet18 state, image size, augmentation setting, seed, and threshold.

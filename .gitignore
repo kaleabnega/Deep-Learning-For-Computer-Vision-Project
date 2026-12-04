@@ -5,6 +5,8 @@ data/
 runs/
 *.pt
 !demo/models/fire_detector_yolo11s_best.pt
+!demo/models/resnet18_fire_classifier_best.pt
+!demo/models/yolo11n_fire_detector_best.pt
 *.zip
 *.tar.gz
 *.aux

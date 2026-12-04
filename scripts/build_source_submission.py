@@ -46,9 +46,12 @@ def main() -> None:
     if missing:
         raise FileNotFoundError(f"Missing submission files: {missing}")
 
-    checkpoint = ROOT / "demo" / "models" / "fire_detector_yolo11s_best.pt"
-    if checkpoint.stat().st_size >= 100_000_000:
-        raise RuntimeError("The checkpoint is too large for direct submission")
+    checkpoints = sorted((ROOT / "demo" / "models").glob("*.pt"))
+    if not checkpoints:
+        raise RuntimeError("No trained checkpoints were found under demo/models")
+    oversized = [path.name for path in checkpoints if path.stat().st_size >= 100_000_000]
+    if oversized:
+        raise RuntimeError(f"Checkpoints exceed the 100 MB direct-submission limit: {oversized}")
 
     manifest = {
         "project": "Fire and Flame Detection in Images",
